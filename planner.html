@@ -114,14 +114,19 @@
       margin: 5px 0 3px; font-variant-numeric: tabular-nums; overflow-wrap: anywhere;
     }
     .terra-hk-index .hk-index-metric small { color: #eee4c7; font-size: 10px; }
-    .terra-hk-index .hk-index-history {
-      margin: 12px 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px;
+    .terra-hk-index .hk-index-history { margin: 12px 0; }
+    .terra-hk-index .hk-index-history table {
+      width: 100%; border-collapse: collapse; table-layout: fixed;
+      font-size: 12px; line-height: 1.5; background: #fff; color: #122f57;
     }
-    .terra-hk-index .hk-index-history div {
-      border-bottom: 3px solid #d7a922; background: #fff; padding: 7px 8px; border-radius: 6px 6px 0 0;
-      text-align: center; font-size: 11px; color: #687386;
+    .terra-hk-index .hk-index-history caption { text-align: left; padding: 0 0 7px; font-size: 12px; font-weight: 700; }
+    .terra-hk-index .hk-index-history th, .terra-hk-index .hk-index-history td {
+      padding: 6px 5px; border-bottom: 1px solid #eadfcd; text-align: right; font-variant-numeric: tabular-nums;
+      overflow-wrap: anywhere;
     }
-    .terra-hk-index .hk-index-history strong { display: block; color: #122f57; font-size: 16px; }
+    .terra-hk-index .hk-index-history thead th { background: #f8f3e6; font-size: 11px; }
+    .terra-hk-index .hk-index-history th:first-child { text-align: left; width: 35%; }
+    .terra-hk-index .hk-index-history tbody tr:last-child { background: #fff8e7; font-weight: 700; border-bottom: 2px solid #d7a922; }
     .terra-hk-index .hk-index-rates {
       display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px;
       padding: 10px 0; border-top: 1px solid #eadfcd;
@@ -412,11 +417,20 @@
                   <small>較 2020 基準年 +31.6%</small>
                 </div>
               </div>
-              <div class="hk-index-history" aria-label="退休開支指數歷年數值">
-                <div>2020 基準<strong>100</strong></div>
-                <div>2023<strong>127</strong></div>
-                <div>2026<strong>131.6</strong></div>
+              <div class="hk-index-history" aria-label="歷年退休開支數據">
+                <table>
+                  <caption>歷年香港退休開支指數及平均每月開支</caption>
+                  <thead><tr><th scope="col">調查年度</th><th scope="col">開支指數</th><th scope="col">每月開支（HK$）</th></tr></thead>
+                  <tbody>
+                    <tr><th scope="row">2020（基準）</th><td>100</td><td>11,467</td></tr>
+                    <tr><th scope="row">2021</th><td>117.4</td><td>13,465</td></tr>
+                    <tr><th scope="row">2022</th><td>118.8</td><td>約 13,800</td></tr>
+                    <tr><th scope="row">2023</th><td>127.0</td><td>約 14,700</td></tr>
+                    <tr><th scope="row">2026</th><td>131.6</td><td>15,090</td></tr>
+                  </tbody>
+                </table>
               </div>
+              <p class="hk-index-note">按調查年度列示；2024、2025 年未有已收錄數據，不作估算。2022、2023 年採用當年報告的概約金額（2023 年新聞稿詳列 2022 年 HK$13,765、2023 年 HK$14,687）。各次調查的樣本及收入門檻有別，金額不等同所有退休人士的必要開支。</p>
               <div class="hk-index-rates" aria-label="歷史年化增長率比較">
                 <div><span>退休開支指數</span><strong>逾 5%</strong><span>歷史年化升幅</span></div>
                 <div><span>香港綜合消費物價指數</span><strong>約 1.8%</strong><span>同期年化升幅</span></div>
@@ -431,7 +445,7 @@
                   <li>76% 全數提取強積金；22% 使用強積金應付每月開支。</li>
                 </ul>
                 <p class="hk-index-note">調查於 2026 年 6 月進行，訪問 304 名香港 55–74 歲退休人士，退休前個人月入至少 HK$20,000，並未領取須經濟審查的社會保障或慈善援助。數字只反映此樣本，並非全港退休人士的必需開支或個人建議。</p>
-                <p class="hk-index-note">來源：香港財務策劃師學會（IFPHK）及萬通信託有限公司，《IFPHK × 萬通積金：港澳退休開支指數》2026 香港調查新聞稿（第 1–2 頁）及資訊圖表。</p>
+                <p class="hk-index-note">來源：香港財務策劃師學會（IFPHK）《香港退休開支指數》2021、2022、2023 年調查新聞稿及資訊圖表；香港財務策劃師學會與萬通信託有限公司《IFPHK × 萬通積金：港澳退休開支指數》2026 香港調查新聞稿（第 1–2 頁）及資訊圖表。</p>
               </details>
             </section>
 
