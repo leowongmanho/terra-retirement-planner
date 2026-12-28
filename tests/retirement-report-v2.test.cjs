@@ -14,7 +14,7 @@ const code=extract('function sumSustainabilityAssets(','/* =====================
  extract('function simulateFinalRetirementPicture(options','function createStep8GapTimelineChart')+
  'function calculateGap(){return {simulation:simulateRetirementSustainability(),expense:calculateRetirementExpenses()};}\n'+
  extract('const terraLabels =','  terraInitReport();')+
- '\nthis.fn={simulateRetirementSustainability,simulateFinalRetirementPicture,terraReadPlan,terraScenario,terraCashMonths,terraPeriods,terraOutcome,terraRefreshBaseline,terraRefreshReport,terraRenderExample};';
+ '\nthis.fn={simulateRetirementSustainability,simulateFinalRetirementPicture,terraReadPlan,terraScenario,terraCashMonths,terraPeriods,terraOutcome,terraRefreshBaseline,terraRefreshReport,terraRenderExample,terraCoverage};';
 vm.runInContext(code,ctx);
 const f=ctx.fn;
 assert.equal(f.terraCashMonths(1900000,20000),103);
@@ -41,3 +41,14 @@ f.terraRefreshBaseline();assert.ok(mockEls.terraBaseline.innerHTML.includes('資
 f.terraRefreshReport();assert.ok(mockEls.terraReportResult.innerHTML.includes('新增優悅年金'));assert.ok(mockEls.terraReportResult.innerHTML.includes('HK$ 2,466,360'));assert.ok(mockEls.terraReportResult.innerHTML.includes('逐年退休資金安排'));
 for(let i=0;i<4;i++){state.vals.terraExampleSelect=i;f.terraRenderExample();assert.ok(mockEls.terraExampleResult.innerHTML.includes('自製長糧'));assert.ok(mockEls.terraExampleResult.innerHTML.includes(i<2?'第104個月':'第99個月'))}
 console.log('PASS: 4 case cash-only, annual reconciliation, MPF access, overlap, annuity premium and phases, delayed start, duplicate mortgage, surplus, solution funds, report and timeline render.');
+
+assert.equal(f.terraCoverage(26739,33000),'81%');
+assert.equal(f.terraCoverage(0,0),'—');
+assert.ok(mockEls.terraReportResult.innerHTML.includes('每月現金流覆蓋（HK$）'));
+assert.ok(mockEls.terraReportResult.innerHTML.includes('81%'));
+assert.ok(src.includes('const TERRA_CURRENCY = "HKD"'));
+assert.ok(!/US\$|\bUSD\b/.test(src));
+const html=fs.readFileSync(require('path').join(__dirname,'..','planner.html'),'utf8');
+assert.ok(html.includes('金額單位：HK$（港幣）'));
+assert.ok(!/US\$|\bUSD\b/.test(html));
+console.log('PASS: HKD labels, coverage ratio, report unit and source currency check.');
