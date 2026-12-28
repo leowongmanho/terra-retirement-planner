@@ -198,6 +198,8 @@
     </p>
 
 
+    <p id="terraCurrencyNotice" style="margin:0 0 12px;padding:8px 12px;border-radius:9px;background:#fff9e8;border:1px solid #eadfcd;color:#122f57;font-size:13px;font-weight:700;">金額單位：HK$（港幣）｜所有財務輸入、計算、圖表及報告均使用港幣。</p>
+
     <form id="retirementForm">
 
 
@@ -452,16 +454,18 @@
             <div class="form-group">
 
               <label for="todayExpense">
-                如果今日退休，你希望每月有多少生活費？
+                如果今日退休，你希望每月有多少生活費？（HK$）
               </label>
 
               <input
                 type="number"
                 id="todayExpense"
                 min="0"
-                placeholder="自行輸入金額，或參考以下生活模式"
+                placeholder="自行輸入每月港幣金額，或參考以下生活模式"
               >
 
+
+              <p style="font-size:12px;color:#687386;line-height:1.6;margin:7px 0;">按現時生活水平估算，可先試行退休預算並記錄實際開支；別遺漏物業維修、醫療照護、旅遊及不定期家庭開支。</p>
 
               <div class="lifestyle-reference">
 
@@ -626,14 +630,14 @@
             <div class="form-group">
 
               <label for="acceptedExpense">
-                你希望採用的退休每月生活費
+                你希望採用的退休每月生活費（HK$）
               </label>
 
               <input
                 type="number"
                 id="acceptedExpense"
                 min="0"
-                placeholder="可以接受系統建議，亦可以自行輸入"
+                placeholder="可接受系統建議，亦可自行輸入港幣金額"
               >
 
               <small>
@@ -4440,7 +4444,7 @@
 
 
 
-<script src="script.js?v=20261229-report-v2"></script>
+<script src="script.js?v=20261229-report-v2-1-hkd"></script>
 </body>
 
 </html>
