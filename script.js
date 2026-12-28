@@ -61,6 +61,8 @@ document.addEventListener("DOMContentLoaded", () => {
   };
 
 
+  const TERRA_CURRENCY = "HKD"; // All monetary values in the model are HKD, never raw foreign-currency amounts.
+
   const money = (value) => {
 
     return (
@@ -3378,6 +3380,7 @@ document.addEventListener("DOMContentLoaded", () => {
 
     const lines = [
       "TERRA 退休解決方案",
+      "所有金額以 HK$（港幣）計算",
       "",
       `客戶姓名：${clientInfo.clientName}`,
       `規劃日期：${formatDateHK(clientInfo.planningDate)}`,
@@ -4688,6 +4691,7 @@ document.addEventListener("DOMContentLoaded", () => {
 
 
     return {
+      currency: TERRA_CURRENCY,
       values,
       ui: {
         lumpSumEntryCount,
@@ -5444,6 +5448,7 @@ document.addEventListener("DOMContentLoaded", () => {
       app:
         "TERRA Retirement Planning",
       version: 2,
+      currency: TERRA_CURRENCY,
       exportedAt:
         new Date()
           .toISOString(),
@@ -5529,6 +5534,11 @@ document.addEventListener("DOMContentLoaded", () => {
             );
 
 
+          if (parsed?.currency && parsed.currency !== TERRA_CURRENCY) {
+            alert("備份金額並非 HK$（港幣），請先確認及換算為港幣，未匯入任何個案。");
+            return;
+          }
+
           const importedCases =
             Array.isArray(parsed)
               ? parsed
@@ -5547,6 +5557,11 @@ document.addEventListener("DOMContentLoaded", () => {
           }
 
 
+          if (importedCases.some(item => (item?.currency && item.currency !== TERRA_CURRENCY) || (item?.state?.currency && item.state.currency !== TERRA_CURRENCY))) {
+            alert("備份包含非 HK$（港幣）個案，請先確認及換算，未匯入任何個案。");
+            return;
+          }
+          // Untagged legacy backups were produced by the same HKD-only planner; never rescale their amounts.
           const merged =
             new Map();
 
@@ -12275,7 +12290,8 @@ syncSemiRetirementUI();
  */
 const terraLabels = {mpf:"強積金 MPF",stock:"股票",fund:"基金",fixed:"定期／儲蓄",insurance:"保單資產",cash:"現金",lump:"新增整筆儲備",saving:"新增儲蓄計劃",oneOff:"新增整筆投資",tenYear:"新增持續投資"};
 const terraColors = ["#167d91","#6485b1","#d19d30","#a16c57","#7666a5","#4b977a","#a18b41","#397383","#bd784a","#657281","#a83f49"];
-const terraReportVersion = "2026.12.29 · Report v2";
+const terraReportVersion = "2026.12.29 · Report v2.1 HKD";
+function terraCoverage(income,expense){return expense>0?(100*income/expense).toFixed(0)+"%":"—";}
 let terraActiveReportPage=1;
 function terraSelectReportPage(index){
   terraActiveReportPage=index;
@@ -12416,33 +12432,33 @@ function terraRefreshReport(){
   const phaseRows = projected.rows.map((r,i)=>({age:r.age,expense:r.annualExpense/12,base:(sim.rows[i]?.annualIncome||0)/12,after:r.annualIncome/12,draw:r.totalWithdrawal/12,additional:r.solutionUsed/12,shortfall:r.remainingShortfall/12}));
   const phaseBreaks=phaseRows.filter((r,i)=>i===0||r.base!==phaseRows[i-1].base||r.after!==phaseRows[i-1].after);
   const phaseTable=phaseBreaks.map((r,i)=>{
-    const end=(phaseBreaks[i+1]?.age??b.lifeExpectancy)-1;return '<tr><td>'+r.age+'–'+end+'歲</td><td>'+terraFormat(r.expense)+'</td><td>'+terraFormat(r.base)+'</td><td>'+terraFormat(r.after)+'</td><td>'+terraFormat(Math.max(0,r.expense-r.after))+'</td></tr>';
+    const end=(phaseBreaks[i+1]?.age??b.lifeExpectancy)-1;return '<tr><td>'+r.age+'–'+end+'歲</td><td>'+terraFormat(r.expense)+'</td><td>'+terraFormat(r.base)+'</td><td>' +terraFormat(r.after)+'</td><td>'+terraCoverage(r.after,r.expense)+'</td><td>'+terraFormat(Math.max(0,r.expense-r.after))+'</td></tr>';
   }).join("");
   const ci=getClientInfo();
   const planInfo=usedPlan?'<p class="tr-note">新增年金實付 '+terraFormat(plan.premium)+' 從退休時現金扣除；保證入息 '+terraFormat(plan.guarantee)+'／月；第8年起預計總入息 '+terraFormat(Math.max(plan.projected,plan.guarantee))+'／月；'+(plan.defer===5?'第6個保單年度開始保證入息。':'第1個保單年度開始保證入息。')+(plan.mortgage?' 新增安老按揭（貸款）'+terraFormat(plan.mortgage)+'／月，由 '+plan.start+' 歲起 '+plan.term+' 年。':'')+'</p>':'<p class="tr-note">此比較只計入第7步已設定的新資金方案。'+(plan.active&&!plan.valid?'新增年金／安老按揭未通過輸入檢查，未計入。':'')+'</p>';
   const rates=Object.entries(sim.returnRates||{}).map(([k,v])=>terraEsc(terraLabels[k]||k)+' '+(Number(v)*100).toFixed(1)+'%').join("；");
   const recommendation=improvedOutcome.shortfall<=0.01?(worst.shortfall>0.01?"預計情境可填補規劃期內生活費，但新增非保證年金為零時仍有缺口；須檢視風險。":"按此預計情境，規劃期內沒有未填補生活費；需每年重估。"):"按此情境，仍有 "+terraFormat(improvedOutcome.shortfall)+" 累計生活費缺口，須再調整方案、支出或退休時間。";
   terraEl("terraReportResult").innerHTML=
-    '<section class="tr-report-page"><div class="tr-brand">TERRA ACADEMY <span>退休規劃報告</span></div><div class="tr-kicker">DREAM · GAP</div><h2>退休現況及目標</h2><p class="tr-note">'+terraEsc(ci.clientName)+' ｜ '+terraEsc(formatDateHK(ci.planningDate))+' ｜ '+b.retirementAge+'歲退休，規劃至 '+b.lifeExpectancy+'歲</p>'+
+    '<section class="tr-report-page"><div class="tr-brand">TERRA ACADEMY <span>退休規劃報告｜HK$（港幣）</span></div><div class="tr-kicker">DREAM · GAP</div><h2>退休現況及目標</h2><p class="tr-note">'+terraEsc(ci.clientName)+' ｜ '+terraEsc(formatDateHK(ci.planningDate))+' ｜ '+b.retirementAge+'歲退休，規劃至 '+b.lifeExpectancy+'歲</p>'+
     '<div class="tr-grid three">'+terraMetric("退休首年月生活費",terraFormat(base.expense.firstMonthlyExpense))+terraMetric("退休時預計可動用資產",terraFormat(sim.initialAssets))+terraMetric("規劃期預計總支出",terraFormat(base.expense.totalExpense))+'</div>'+
     '<div class="tr-hero"><span>不新增退休安排</span><strong>'+terraEsc(terraOutcomeText(sim.rows,"unmetShortfall"))+'</strong><p>'+(originalOutcome.firstAge===null?'現況全部規劃年度可支付生活費。':'第 '+(originalOutcome.years+1)+' 個退休年度（'+originalOutcome.firstAge+'歲）首次出現缺口。')+'</p></div>'+
     '<div class="tr-grid two">'+terraMetric("現況累計未填補缺口",terraFormat(originalOutcome.shortfall),"",originalOutcome.shortfall>0.01?"warn":"")+terraMetric("現況期末剩餘流動資產",terraFormat(sim.endingAssets))+'</div><h3>現有資金使用時間表</h3>'+terraTimeline(sim.rows,"unmetShortfall")+'</section>'+
-    '<section class="tr-report-page"><div class="tr-brand">TERRA ACADEMY <span>整合退休方案</span></div><div class="tr-kicker">ACTION</div><h2>現況 + 解決方案</h2><div class="tr-grid two">'+terraMetric("現況",terraOutcomeText(sim.rows,"unmetShortfall"),"缺口 "+terraFormat(originalOutcome.shortfall),"warn")+terraMetric("加入方案後（預計）",terraOutcomeText(projected.rows,"remainingShortfall"),"缺口 "+terraFormat(improvedOutcome.shortfall),"good")+'</div>'+
+    '<section class="tr-report-page"><div class="tr-brand">TERRA ACADEMY <span>整合退休方案｜HK$（港幣）</span></div><div class="tr-kicker">ACTION</div><h2>現況 + 解決方案</h2><div class="tr-grid two">'+terraMetric("現況",terraOutcomeText(sim.rows,"unmetShortfall"),"缺口 "+terraFormat(originalOutcome.shortfall),"warn")+terraMetric("加入方案後（預計）",terraOutcomeText(projected.rows,"remainingShortfall"),"缺口 "+terraFormat(improvedOutcome.shortfall),"good")+'</div>'+
     '<div class="tr-grid three">'+terraMetric("第7步新增儲備（預計）",terraFormat(projected.solution.totalFuture))+terraMetric("期末剩餘流動資產（預計）",terraFormat(afterEnding))+terraMetric("新增非保證年金為零情境",terraFormat(worst.shortfall),"累計未填補缺口",worst.shortfall>0.01?"warn":"")+'</div>'+
     '<div class="tr-result '+(improvedOutcome.shortfall>0.01?'warn':'good')+'">'+terraEsc(recommendation)+'</div>'+ (hasGovernment?'<div class="tr-metric '+(conditionalGap>0.01?'warn':'good')+'"><span>壓力情境：不領已輸入政府津貼，且新增非保證年金為零</span><strong>'+terraFormat(conditionalGap)+'</strong><small>累計未填補缺口；不假定津貼持續符合資格。</small></div>':'')+planInfo+
-    '<h3>按入息變動分段｜每月港元</h3><div class="tr-scroll"><table class="tr-table"><thead><tr><th>退休階段</th><th>階段首月生活費</th><th>現有入息</th><th>加入方案後入息</th><th>階段首月待資產承擔</th></tr></thead><tbody>'+phaseTable+'</tbody></table></div><p class="tr-note">按固定入息轉變劃分階段；支出及提款會隨每年假設改變，詳見年度表。</p>'+
+    '<h3>自製長糧｜每月現金流覆蓋（HK$）</h3><div class="tr-scroll"><table class="tr-table"><thead><tr><th>退休階段</th><th>階段首月生活費</th><th>現有入息</th><th>加入方案後定期現金流</th><th>生活費覆蓋比</th><th>階段首月待資產承擔</th></tr></thead><tbody>'+phaseTable+'</tbody></table></div><p class="tr-note">覆蓋比＝階段首年每月定期現金流（含已輸入的安老按揭貸款及條件津貼，如適用）÷每月生活費；不是投資回報率，亦不代表全屬保證收入。按現金流轉變劃分階段；支出及提款會隨每年假設改變，詳見年度表。</p>'+
     '<h3>整合資金使用時間表</h3>'+terraTimeline(projected.rows,"remainingShortfall",true,usedPlan?plan:null)+
     (usedPlan?'<details class="tr-extra"><summary>查看非保證入息為零的時間表</summary>'+terraTimeline(conservative.rows,"remainingShortfall",true,noNG)+'</details>':'')+'</section>'+
-    '<section class="tr-report-page"><div class="tr-brand">TERRA ACADEMY <span>年度現金流及檢視</span></div><div class="tr-kicker">REVIEW</div><h2>逐年退休資金安排</h2><div class="tr-scroll"><table class="tr-table tr-annual"><thead><tr><th>年齡</th><th>全年支出</th><th>固定入息</th><th>原有資產提款</th><th>新增資產提款</th><th>入息盈餘</th><th>未填補缺口</th><th>年末流動資產</th></tr></thead><tbody>'+terraMonthlyRows(projected)+'</tbody></table></div>'+
+    '<section class="tr-report-page"><div class="tr-brand">TERRA ACADEMY <span>年度現金流及檢視｜HK$（港幣）</span></div><div class="tr-kicker">REVIEW</div><h2>逐年退休資金安排</h2><div class="tr-scroll"><table class="tr-table tr-annual"><thead><tr><th>年齡</th><th>全年支出</th><th>固定入息</th><th>原有資產提款</th><th>新增資產提款</th><th>入息盈餘</th><th>未填補缺口</th><th>年末流動資產</th></tr></thead><tbody>'+terraMonthlyRows(projected)+'</tbody></table></div>'+
     '<h3>每年檢視事項</h3><ul><li>確認實際生活費、醫療及照護支出，保留應急資金。</li><li>核對年金實際派發、MPF 動用資格、投資表現、貸款報價及政府津貼資格。</li><li>如有收入、健康、物業或家庭變化，重新試算，切勿把非保證收益視作承諾。</li></ul>'+
-    '<h3>計算假設與限制</h3><p class="tr-note">年度模型；年初以固定收入及可動用資產支付全年開支，未用資產年末按假設回報計算；固定收入盈餘年末存入現金，不計該年利息。通脹 '+(b.inflation*100).toFixed(1)+'%；退休後資產回報：'+rates+'。第7步新增款項視為獨立新增資金，非由第3步資產轉出。新年金假設於退休當年投保、港元等值，依正式建議書手動輸入；不含退保、身故賠償、保單貸款及額外疾病入息。新安老按揭僅屬貸款現金流，不是投資收益；未計貸款利息、費用及物業剩餘價值。已輸入政府津貼屬條件情境，未動態審查資產與入息；不保證持續領取。所有數字以港元計，只作規劃情境模擬，不代替正式建議書、財務需要分析或貸款／津貼審批。版本 '+terraReportVersion+'。</p></section>';
+    '<h3>計算假設與限制</h3><p class="tr-note">年度模型；年初以固定收入及可動用資產支付全年開支，未用資產年末按假設回報計算；固定收入盈餘年末存入現金，不計該年利息。通脹 '+(b.inflation*100).toFixed(1)+'%；退休後資產回報：'+rates+'。第7步新增款項視為獨立新增資金，非由第3步資產轉出。新年金假設於退休當年投保、港元等值，依正式建議書手動輸入；不含退保、身故賠償、保單貸款及額外疾病入息。新安老按揭僅屬貸款現金流，不是投資收益；未計貸款利息、費用及物業剩餘價值。已輸入政府津貼屬條件情境，未動態審查資產與入息；不保證持續領取。所有財務金額以 HK$（港幣）計算；年金如以其他貨幣計價，輸入金額為按個案適用匯率換算的港幣等值，不代表原保單貨幣或保證兌換率。只作規劃情境模擬，不代替正式建議書、財務需要分析或貸款／津貼審批。版本 '+terraReportVersion+'。</p></section>';
   terraSelectReportPage(terraActiveReportPage);
 }
 const terraExamples=[
- {name:"590萬 · 65歲單身女士",property:4000000,original:1900000,premium:1564368,reserve:335632,guarantee:6087,projected:9709,mortgage:11000,allowance:4345,expense:20000},
- {name:"590萬 · 65歲單身男士",property:4000000,original:1900000,premium:1564368,reserve:335632,guarantee:6479,projected:10236,mortgage:11000,allowance:4345,expense:20000},
- {name:"1,000萬 · 65歲夫婦（US$170,000版本）",property:7000000,original:3000000,premium:2466360,reserve:533640,guarantee:9799,projected:15554,mortgage:16940,allowance:8690,expense:33000},
- {name:"1,000萬 · 65歲夫婦（2026年12月優惠版）",property:7000000,original:3000000,premium:2321280,reserve:678720,guarantee:9223,projected:14639,mortgage:16940,allowance:8690,expense:33000}
+ {name:"HK$5,900,000 · 65歲單身女士",property:4000000,original:1900000,premium:1564368,reserve:335632,guarantee:6087,projected:9709,mortgage:11000,allowance:4345,expense:20000},
+ {name:"HK$5,900,000 · 65歲單身男士",property:4000000,original:1900000,premium:1564368,reserve:335632,guarantee:6479,projected:10236,mortgage:11000,allowance:4345,expense:20000},
+ {name:"HK$10,000,000 · 65歲夫婦（合計實付保費 HK$2,466,360）",property:7000000,original:3000000,premium:2466360,reserve:533640,guarantee:9799,projected:15554,mortgage:16940,allowance:8690,expense:33000},
+ {name:"HK$10,000,000 · 65歲夫婦（合計實付保費 HK$2,321,280）",property:7000000,original:3000000,premium:2321280,reserve:678720,guarantee:9223,projected:14639,mortgage:16940,allowance:8690,expense:33000}
 ];
 function terraCashMonths(balance,expense,mRate=0.02/12){
   let months=0;
@@ -12458,7 +12474,7 @@ function terraRenderExample(){
   terraEl("terraExampleResult").innerHTML='<div class="tr-grid three">'+terraMetric("自住物業",terraFormat(e.property))+terraMetric("實付年金保費",terraFormat(e.premium))+terraMetric("現金儲備",terraFormat(e.reserve))+'</div>'+
     '<div class="tr-allocation" aria-label="資產配置"><i style="width:'+(e.property/total*100)+'%;background:#122f57;"></i><i style="width:'+(e.premium/total*100)+'%;background:#d7a922;"></i><i style="width:'+(e.reserve/total*100)+'%;background:#c97062;"></i></div>'+
     '<div class="tr-grid two">'+terraMetric("只用現金（年息2%）",Math.floor(months/12)+"年"+months%12+"個月","第"+(months+1)+"個月不足以支付整月生活費。","warn")+terraMetric("月生活費",terraFormat(e.expense),"65–95歲示例，不假設通脹")+'</div>'+
-    '<h4>自製長糧：每月現金流（港元）</h4><div class="tr-scroll"><table class="tr-table"><thead><tr><th>階段</th><th>保證年金</th><th>非保證年金</th><th>安老按揭貸款</th><th>不含津貼總收入</th><th>不含津貼盈虧</th><th>如合資格領津貼盈虧</th></tr></thead><tbody>'+table("65–71歲",e.guarantee,0)+table("72–94歲（預計）",e.guarantee,e.projected-e.guarantee)+table("72–94歲（非保證=0）",e.guarantee,0)+'</tbody></table></div>'+
+    '<h4>自製長糧：每月現金流（HK$）</h4><div class="tr-scroll"><table class="tr-table"><thead><tr><th>階段</th><th>保證年金</th><th>非保證年金</th><th>安老按揭貸款</th><th>不含津貼總收入</th><th>不含津貼盈虧</th><th>如合資格領津貼盈虧</th></tr></thead><tbody>'+table("65–71歲",e.guarantee,0)+table("72–94歲（預計）",e.guarantee,e.projected-e.guarantee)+table("72–94歲（非保證=0）",e.guarantee,0)+'</tbody></table></div>'+
     '<p class="tr-note">津貼情境只按圖片中的 '+terraFormat(e.allowance)+'／月假設；並非確認資格。原圖金額屬2026年12月教學個案，不代表目前報價／優惠或未來收益。現金基準以每月計息、月末提款、無其他收入／通脹／費用計算，顯示完整可支付月數。案例只作參考，不會修改客戶數據，也不代表所有退休年度已無缺口。</p>';
 }
 function terraCreateDetails(section,title){
@@ -12473,7 +12489,7 @@ function terraInitReport(){
   legacy6.addEventListener("input",()=>setTimeout(terraRefreshBaseline,0));legacy6.addEventListener("change",()=>setTimeout(terraRefreshBaseline,0));legacy6.addEventListener("click",()=>setTimeout(terraRefreshBaseline,0));
   const legacy8=terraCreateDetails(step8,"原有解決方案及分享工具（僅第7步方案，未包含下列新增年金／安老按揭）");
   const panel8=document.createElement("div");panel8.className="terra-report";panel8.id="terraReportPanel";
-  panel8.innerHTML='<div class="tr-kicker">ACTION · REVIEW</div><h2>完整退休解決方案</h2><p>先確認現況，再比較新增方案，最後列印客戶報告。</p><details class="tr-extra tr-no-print" id="terraPlanEditor"><summary>新增自製長糧方案（選填）</summary><p class="tr-note">根據正式建議書或貸款報價輸入港元等值。新年金以退休當年投保、保費由退休現金扣除計算；其他已列入第5步的收入不得重複輸入。</p><div class="tr-grid two"><label>年金實付保費（HK$）<input id="terraPremium" type="number" min="0" step="1" value="0"></label><label>保證每月入息（HK$）<input id="terraGuarantee" type="number" min="0" step="1" value="0"></label><label>第8年起預計總入息（HK$，含保證；0＝不預計非保證）<input id="terraProjected" type="number" min="0" step="1" value="0"></label><label>年金累積期<select id="terraDefer"><option value="0">0年 · 即期</option><option value="5">5年 · 延期</option></select></label><label>新增安老按揭（貸款）每月金額（HK$）<input id="terraMortgage" type="number" min="0" step="1" value="0"></label><label>貸款開始年齡<input id="terraMortgageStart" type="number" min="55" max="120" value="65"></label><label>貸款領取年數<input id="terraMortgageTerm" type="number" min="1" max="60" value="30"></label></div><p id="terraPlanError" class="tr-error" role="alert"></p><button type="button" id="terraApplyPlan" class="tr-button">更新方案及報告</button></details><div class="tr-actions tr-no-print"><button type="button" id="terraPrintReport" class="tr-button">列印／儲存完整 PDF 報告</button><button type="button" id="terraJumpExample" class="tr-button secondary">查看自製長糧案例</button></div><div class="tr-tabs tr-no-print" id="terraReportTabs" aria-label="報告分頁"><button type="button" aria-pressed="false">退休現況</button><button type="button" aria-pressed="true">方案比較</button><button type="button" aria-pressed="false">逐年現金流</button></div><div id="terraReportResult"></div><details class="tr-extra tr-no-print" id="terraExamples"><summary>自製長糧｜4個教學案例</summary><label>選擇案例<select id="terraExampleSelect">'+terraExamples.map((e,i)=>'<option value="'+i+'">'+terraEsc(e.name)+'</option>').join("")+'</select></label><div id="terraExampleResult"></div></details><p class="tr-note tr-no-print">版本 '+terraReportVersion+'</p>';
+  panel8.innerHTML='<div class="tr-kicker">ACTION · REVIEW</div><h2>完整退休解決方案</h2><p>先確認現況，再比較新增方案，最後列印客戶報告。</p><details class="tr-extra tr-no-print" id="terraPlanEditor"><summary>新增自製長糧方案（選填）</summary><p class="tr-note">所有金額均輸入 HK$（港幣）。如正式建議書原幣不屬港幣，請按個別報價的適用匯率先換算；系統不會自行換匯。原保單幣種與匯率風險仍須核實。新年金以退休當年投保、保費由退休現金扣除計算；其他已列入第5步的收入不得重複輸入。</p><div class="tr-grid two"><label>年金實付保費（HK$）<input id="terraPremium" type="number" min="0" step="1" value="0"></label><label>保證每月入息（HK$）<input id="terraGuarantee" type="number" min="0" step="1" value="0"></label><label>第8年起預計總入息（HK$，含保證；0＝不預計非保證）<input id="terraProjected" type="number" min="0" step="1" value="0"></label><label>年金累積期<select id="terraDefer"><option value="0">0年 · 即期</option><option value="5">5年 · 延期</option></select></label><label>新增安老按揭（貸款）每月金額（HK$）<input id="terraMortgage" type="number" min="0" step="1" value="0"></label><label>貸款開始年齡<input id="terraMortgageStart" type="number" min="55" max="120" value="65"></label><label>貸款領取年數<input id="terraMortgageTerm" type="number" min="1" max="60" value="30"></label></div><p id="terraPlanError" class="tr-error" role="alert"></p><button type="button" id="terraApplyPlan" class="tr-button">更新方案及報告</button></details><div class="tr-actions tr-no-print"><button type="button" id="terraPrintReport" class="tr-button">列印／儲存完整 PDF 報告</button><button type="button" id="terraJumpExample" class="tr-button secondary">查看自製長糧案例</button></div><div class="tr-tabs tr-no-print" id="terraReportTabs" aria-label="報告分頁"><button type="button" aria-pressed="false">退休現況</button><button type="button" aria-pressed="true">方案比較</button><button type="button" aria-pressed="false">逐年現金流</button></div><div id="terraReportResult"></div><details class="tr-extra tr-no-print" id="terraExamples"><summary>自製長糧｜4個教學案例</summary><label>選擇案例<select id="terraExampleSelect">'+terraExamples.map((e,i)=>'<option value="'+i+'">'+terraEsc(e.name)+'</option>').join("")+'</select></label><div id="terraExampleResult"></div></details><p class="tr-note tr-no-print">版本 '+terraReportVersion+'</p>';
   step8.insertBefore(panel8,legacy8);
   // Inputs remain inside the existing planner form so legacy case save/restore captures them.
   terraNewFields.forEach(id=>{terraEl(id).addEventListener("input",terraRefreshReport);terraEl(id).addEventListener("change",terraRefreshReport);});
@@ -12519,7 +12535,7 @@ function terraInitReport(){
   @media(max-width:650px){.tr-grid.three{grid-template-columns:1fr}.tr-grid.two{grid-template-columns:1fr}.tr-report-page{padding:11px}.tr-brand{flex-wrap:wrap}.tr-table{font-size:12px}}
   @media print{body.terra-report-print{background:white!important}body.terra-report-print>*:not(main){display:none!important}body.terra-report-print .planner-page,body.terra-report-print .planner-container,body.terra-report-print #retirementForm{display:block!important;width:100%!important;max-width:none!important;margin:0!important;padding:0!important}
   body.terra-report-print .planner-page *{print-color-adjust:exact;-webkit-print-color-adjust:exact}
-  body.terra-report-print .planner-page h1,body.terra-report-print .planner-page .top-bar,body.terra-report-print .planner-page .back-link,body.terra-report-print .planner-page .progress,body.terra-report-print .planner-page .step-label,body.terra-report-print .planner-page .eyebrow,body.terra-report-print .planner-actions,body.terra-report-print .planner-step:not([data-step="8"]),body.terra-report-print .tr-no-print,body.terra-report-print .tr-legacy,body.terra-report-print #terraReportPanel>h2,body.terra-report-print #terraReportPanel>.tr-kicker,body.terra-report-print #terraReportPanel>p{display:none!important}
+  body.terra-report-print #terraCurrencyNotice,body.terra-report-print .planner-page h1,body.terra-report-print .planner-page .top-bar,body.terra-report-print .planner-page .back-link,body.terra-report-print .planner-page .progress,body.terra-report-print .planner-page .step-label,body.terra-report-print .planner-page .eyebrow,body.terra-report-print .planner-actions,body.terra-report-print .planner-step:not([data-step="8"]),body.terra-report-print .tr-no-print,body.terra-report-print .tr-legacy,body.terra-report-print #terraReportPanel>h2,body.terra-report-print #terraReportPanel>.tr-kicker,body.terra-report-print #terraReportPanel>p{display:none!important}
   body.terra-report-print .planner-step[data-step="8"]{display:block!important;margin:0!important;padding:0!important;background:#fff!important}
   body.terra-report-print .tr-report-page{display:block!important;border:0;padding:0;margin:0;break-before:page}
   body.terra-report-print .tr-report-page:first-child{break-before:auto}body.terra-report-print .tr-grid.three{grid-template-columns:repeat(3,minmax(0,1fr))}body.terra-report-print .tr-grid.two{grid-template-columns:repeat(2,minmax(0,1fr))}
