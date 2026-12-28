@@ -88,6 +88,59 @@
       box-shadow:none !important;
     }
 
+
+    /* 2026-12-28 | TERRA HK retirement expense index | informational only */
+    .terra-hk-index {
+      margin: 20px 0 24px;
+      padding: 17px;
+      border: 1px solid #eadfcd;
+      border-left: 5px solid #d7a922;
+      border-radius: 14px;
+      background: #fffdf8;
+      color: #122f57;
+      min-width: 0;
+    }
+    .terra-hk-index h3 { margin: 0 0 3px; color: #122f57; font-size: 17px; line-height: 1.4; }
+    .terra-hk-index .hk-index-source { margin: 0 0 12px; color: #687386; font-size: 11px; line-height: 1.55; }
+    .terra-hk-index .hk-index-metrics {
+      display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px;
+    }
+    .terra-hk-index .hk-index-metric {
+      min-width: 0; padding: 12px; border-radius: 11px; background: #122f57; color: #fff;
+    }
+    .terra-hk-index .hk-index-metric span { display: block; color: #eee4c7; font-size: 11px; }
+    .terra-hk-index .hk-index-metric strong {
+      display: block; color: white; font-size: clamp(20px, 2.5vw, 28px); line-height: 1.2;
+      margin: 5px 0 3px; font-variant-numeric: tabular-nums; overflow-wrap: anywhere;
+    }
+    .terra-hk-index .hk-index-metric small { color: #eee4c7; font-size: 10px; }
+    .terra-hk-index .hk-index-history {
+      margin: 12px 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px;
+    }
+    .terra-hk-index .hk-index-history div {
+      border-bottom: 3px solid #d7a922; background: #fff; padding: 7px 8px; border-radius: 6px 6px 0 0;
+      text-align: center; font-size: 11px; color: #687386;
+    }
+    .terra-hk-index .hk-index-history strong { display: block; color: #122f57; font-size: 16px; }
+    .terra-hk-index .hk-index-rates {
+      display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px;
+      padding: 10px 0; border-top: 1px solid #eadfcd;
+    }
+    .terra-hk-index .hk-index-rates span { display: block; font-size: 11px; color: #687386; }
+    .terra-hk-index .hk-index-rates strong { display: block; font-size: 21px; color: #7f1020; }
+    .terra-hk-index .hk-index-rates div:last-child strong { color: #122f57; }
+    .terra-hk-index .hk-index-note { margin: 7px 0; color: #687386; font-size: 11px; line-height: 1.65; }
+    .terra-hk-index .hk-index-tip { margin: 10px 0; padding: 10px; background: #fff8e7; border-radius: 8px; font-size: 12px; line-height: 1.6; }
+    .terra-hk-index details { margin-top: 10px; border-top: 1px solid #eadfcd; padding-top: 10px; }
+    .terra-hk-index summary { cursor: pointer; font-weight: 700; font-size: 13px; color: #122f57; }
+    .terra-hk-index summary:focus-visible { outline: 2px solid #122f57; outline-offset: 3px; }
+    .terra-hk-index .hk-index-findings { margin: 9px 0 0 17px; padding: 0; font-size: 12px; line-height: 1.7; }
+    .terra-hk-index .hk-index-findings li { margin-bottom: 4px; }
+    @media (max-width: 480px) {
+      .terra-hk-index { padding: 12px; }
+      .terra-hk-index .hk-index-metric { padding: 9px; }
+    }
+
   </style>
 
 </head>
@@ -341,6 +394,46 @@
 
             </div>
 
+
+
+            <!-- HK RETIREMENT EXPENSE INDEX — 2026 reference, no calculation inputs -->
+            <section class="terra-hk-index" id="hkRetirementIndex2026" aria-labelledby="hkRetirementIndexHeading">
+              <h3 id="hkRetirementIndexHeading">香港退休開支指數｜2026</h3>
+              <p class="hk-index-source">IFPHK × 萬通積金・香港調查｜2026 年 8 月 27 日公布</p>
+              <div class="hk-index-metrics">
+                <div class="hk-index-metric">
+                  <span>受訪者平均每月開支</span>
+                  <strong>HK$15,090</strong>
+                  <small>個人開支參考</small>
+                </div>
+                <div class="hk-index-metric">
+                  <span>退休開支指數</span>
+                  <strong>131.6</strong>
+                  <small>較 2020 基準年 +31.6%</small>
+                </div>
+              </div>
+              <div class="hk-index-history" aria-label="退休開支指數歷年數值">
+                <div>2020 基準<strong>100</strong></div>
+                <div>2023<strong>127</strong></div>
+                <div>2026<strong>131.6</strong></div>
+              </div>
+              <div class="hk-index-rates" aria-label="歷史年化增長率比較">
+                <div><span>退休開支指數</span><strong>逾 5%</strong><span>歷史年化升幅</span></div>
+                <div><span>香港綜合消費物價指數</span><strong>約 1.8%</strong><span>同期年化升幅</span></div>
+              </div>
+              <p class="hk-index-note">報告所述比較期為 2020 年 11 月至 2026 年 5 月。兩項指數編製方法不同，不能直接等同比較；歷史升幅亦並非未來通脹預測。</p>
+              <div class="hk-index-tip"><strong>退休策劃應用：</strong>可參考下方自行輸入的生活費，並在上方通脹率欄以 5% 作較高通脹的示例情境；原有 3% 預設及已輸入資料不會自行改變。夫婦應按家庭實際合計開支規劃，不宜直接套用個人平均值。</div>
+              <details>
+                <summary>查看調查背景及其他退休規劃發現</summary>
+                <ul class="hk-index-findings">
+                  <li>87% 受訪者滿意現時退休生活，72% 表示如能重來會採取不同的退休準備做法。</li>
+                  <li>51% 憂慮醫療開支，41% 憂慮通脹；77% 尚未開展遺產或資產策劃。</li>
+                  <li>76% 全數提取強積金；22% 使用強積金應付每月開支。</li>
+                </ul>
+                <p class="hk-index-note">調查於 2026 年 6 月進行，訪問 304 名香港 55–74 歲退休人士，退休前個人月入至少 HK$20,000，並未領取須經濟審查的社會保障或慈善援助。數字只反映此樣本，並非全港退休人士的必需開支或個人建議。</p>
+                <p class="hk-index-note">來源：香港財務策劃師學會（IFPHK）及萬通信託有限公司，《IFPHK × 萬通積金：港澳退休開支指數》2026 香港調查新聞稿（第 1–2 頁）及資訊圖表。</p>
+              </details>
+            </section>
 
             <div class="form-group">
 
